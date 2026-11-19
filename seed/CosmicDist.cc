@@ -73,6 +73,7 @@ class CosmicDist
   }
   void SetPDGid( int id ) { pdg_id = id; }
   bool ValidateConfiguration( string &error ) const;
+  void SetZpos( double z ) { z_muon = z; }
 
   private:
     Setting *set;
@@ -87,6 +88,7 @@ class CosmicDist
     int position_shape; // 0: circle, 1: rectangle
     double position_width, position_height;
     int pdg_id;
+    double z_muon;
     TVector3 GetCosPowerDistribution(double n);
     double GetMomentum();
     double MomentumShape(double x) const;
@@ -210,16 +212,7 @@ void CosmicDist::Loop(){
 
   for(int n=0;n<ENumMax;n++){
     if(n%10000==0) cout<<n<<" / "<<ENumMax<<endl;
-    double r_muBeCosmic    ;
-    double theta_muBeCosmic;
-    double x_muBeCosmic    ;
-    double y_muBeCosmic    ;
 
-    //////////////////////
-    //hot muon simulation//
-    //////////////////////
-    
-    //source of hot muon (Solid H2 local coordinate)
     TVector3 pos_muon, dir_muon;//muon position and direction at H2 target surface
     double r_muon     = 0.;
     double theta_muon = 0.;
@@ -247,8 +240,9 @@ void CosmicDist::Loop(){
       }
     }
 
-    pos_muon.SetXYZ(x_muon, y_muon, 0.);
+    pos_muon.SetXYZ(x_muon, y_muon, z_muon);
     dir_muon=GetCosPowerDistribution(angle_power);
+    dir_muon=-1.*dir_muon;//test
     double cost_muon =dir_muon.Z();
 
     h_cost_muon_gene          ->Fill(cost_muon);
@@ -489,6 +483,7 @@ int main(int argc, char** argv){
   int MaxNum   = 1000;
   int DistType = 0;
   int sdd_x = 0;
+  double z_pos=0.;
   string pngname;
   extern char *optarg;
   static struct option long_options[] = {
@@ -512,7 +507,7 @@ int main(int argc, char** argv){
     {"pdg-id", required_argument, 0, 'i'},
     {0, 0, 0, 0}
   };
-  while((ch=getopt_long(argc,argv,"hw:n:bp:d:t:x:a:m:l:u:c:A:B:g:W:H:i:",long_options,0))!=-1){
+  while((ch=getopt_long(argc,argv,"hw:n:bp:d:t:x:a:m:l:u:c:A:B:g:W:H:i:z:",long_options,0))!=-1){
     switch(ch){
     case 'w':
       ofname = optarg;
@@ -563,6 +558,9 @@ int main(int argc, char** argv){
     case 'i':
       if(!ParseIntOption(optarg,PDGid)){ cerr<<"invalid PDG ID: "<<optarg<<endl; return 1; }
       break;
+    case 'z':
+      if(!ParseDoubleOption(optarg,z_pos)){ cerr<<"invalid beam z pos: "<<optarg<<endl; return 1; }
+      break;
     case 'b':
       draw_flag=false;
       cout<<"BACH MODE!"<<endl;
@@ -581,6 +579,7 @@ int main(int argc, char** argv){
       cout<<"-m, --momentum : momentum distribution: uniform, linear, or quadratic (default uniform)"<<endl;
       cout<<"-l, --momentum-min : minimum momentum in MeV/c (default 1)"<<endl;
       cout<<"-u, --momentum-max : maximum momentum in MeV/c (default 1)"<<endl;
+      cout<<"-z : beam z position (default 0)"<<endl;
       cout<<"-c, --p0 : constant momentum-polynomial coefficient (default 1)"<<endl;
       cout<<"-A, --p1 : linear momentum-polynomial coefficient (default 0)"<<endl;
       cout<<"-B, --p2 : quadratic momentum-polynomial coefficient (default 0)"<<endl;
@@ -589,7 +588,7 @@ int main(int argc, char** argv){
       cout<<"-W, --width : rectangle width in mm (default 80)"<<endl;
       cout<<"-H, --height : rectangle height in mm (default 80)"<<endl;
       cout<<"-i, --pdg-id : particle PDG ID written to the seed file (default 22)"<<endl;
-      cout<<"Example: -a 2 -m quadratic -l 100 -u 1000 -c 1 -A 0 -B 2"<<endl;
+      cout<<"Example: -a 2 -m quadratic -l 100 -u 1000 -c 1 -A 0 -B 2 -z -100"<<endl;
       cout<<"          -t 1 -g rectangle -W 120 -H 80"<<endl;
       return 0;
       break;
@@ -616,6 +615,7 @@ int main(int argc, char** argv){
   calc->SetPositionShape(PositionShape);
   calc->SetPositionSize(PositionWidth,PositionHeight);
   calc->SetPDGid(PDGid);
+  calc->SetZpos(z_pos);
   if(!calc->ValidateConfiguration(configError)){
     cerr<<"invalid configuration: "<<configError<<endl;
     delete calc;
