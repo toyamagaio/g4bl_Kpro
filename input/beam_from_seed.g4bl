@@ -1,0 +1,22 @@
+g4ui when=4 "/vis/viewer/set/upVector 0 0 1"
+g4ui when=4 "/vis/viewer/set/viewpointVector 1 0 0"
+
+param histoFile=root/beam_from_seed.root histoUpdate=100000 
+#beamlossntuple Loss format=rootExtended require=TrackID==1 
+physics QGSP_BERT 
+
+beam ascii filename=../beam/test.BLTrack format=BLTrackFile rotation=Y0 nEvents=100000 
+#beam gaussian particle=mu- nEvents=1000 beamY=300 sigmaX=20.0 sigmaY=20.0 sigmaXp=0.1 sigmaYp=0.1 meanMomentum=100 sigmaP=100 rotation=X90
+
+#box BeamVis width=70.0 height=70.0 length=1.0 material=Vacuum color=1,0,0 
+#place BeamVis z=0 rotation=Y0 
+
+detector ScintiS   width=200.0 length=200.0 height=10.0 material=Scintillator color=0,1,1 
+detector ScintiL   width=300.0 length=300.0 height=10.0 material=Scintillator color=0,1,1 
+detector Target   width=200.0 length=200.0 height=100.0 material=Al color=1,1,0 
+
+place ScintiS x=0 y=0 z=200 rotation=X90 rename=S#
+place ScintiS x=0 y=0 z=100 rotation=X90 rename=S#
+place Target  x=0 y=0 z=0 rotation=X90
+place ScintiL x=0 y=0 z=-100 rotation=X90 rename=S#
+label text="beam_from_seed.g4bl" 1200,0,-500
