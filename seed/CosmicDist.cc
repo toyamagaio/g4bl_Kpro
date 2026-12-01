@@ -32,7 +32,6 @@ using namespace std;
 #include "TROOT.h"
 #include "TGraphErrors.h"
 #include "TProfile.h"
-#include "TSystem.h"
 #include "TColor.h"
 #include "TPaveText.h"
 #include "TMath.h"
@@ -106,7 +105,6 @@ class CosmicDist
     //TFile *ofp;
     TLatex *latex;
     TLine *tline;
-    TTree *tree_out;
 
     TCanvas *c[NCanvas];
 
@@ -114,11 +112,17 @@ class CosmicDist
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 CosmicDist::CosmicDist()
-  : ENum(0), ENumMax(0), pos_type(0), D_D2(80.), angle_power(0.),
+  : set(0), ENum(0), ENumMax(0), pos_type(0), D_D2(80.), angle_power(0.),
     momentum_type(0), momentum_min(1.), momentum_max(1.),
     momentum_c0(1.), momentum_c1(0.), momentum_c2(0.),
-    position_shape(0), position_width(80.), position_height(80.), pdg_id(22), asciiFile(0)
+    position_shape(0), position_width(80.), position_height(80.), pdg_id(22),
+    z_muon(0.), asciiFile(0),
+    h_r_muon_gene(0), h_theta_muon_gene(0),
+    h_x_muon_gene(0), h_y_muon_gene(0), h_z_muon_gene(0),
+    h2_xy_muon_gene(0), h_cost_muon_gene(0), h_fl_muon(0), h_tof_muon(0),
+    latex(0), tline(0)
 {
+  for(int i=0; i<NCanvas; ++i) c[i]=0;
 
   gErrorIgnoreLevel = kError;
   gROOT->SetStyle("Plain");
@@ -174,9 +178,31 @@ CosmicDist::CosmicDist()
 }
 ////////////////////////////////////////////////////////////////////////////
 CosmicDist::~CosmicDist(){
-  if(asciiFile) fclose(asciiFile);
-  //ofp->Write();
-  //ofp->Close();
+  if(asciiFile){
+    fclose(asciiFile);
+    asciiFile=0;
+  }
+
+  // Canvases hold references to the histograms drawn in their pads.
+  // Destroy them first, then release the histograms owned by this object.
+  for(int i=0; i<NCanvas; ++i){
+    delete c[i];
+    c[i]=0;
+  }
+
+  delete h_cost_muon_gene; h_cost_muon_gene=0;
+  delete h_r_muon_gene; h_r_muon_gene=0;
+  delete h_theta_muon_gene; h_theta_muon_gene=0;
+  delete h_x_muon_gene; h_x_muon_gene=0;
+  delete h_y_muon_gene; h_y_muon_gene=0;
+  delete h_z_muon_gene; h_z_muon_gene=0;
+  delete h2_xy_muon_gene; h2_xy_muon_gene=0;
+  delete h_fl_muon; h_fl_muon=0;
+  delete h_tof_muon; h_tof_muon=0;
+
+  delete latex; latex=0;
+  delete tline; tline=0;
+  delete set; set=0;
 }
 ////////////////////////////////////////////////////////////////////////////
 void CosmicDist::MakeHist(string ofname){
@@ -195,6 +221,18 @@ void CosmicDist::MakeHist(string ofname){
   h_fl_muon                = new TH1D("h_fl_muon" ,"", 100, 0, 100);
   h_tof_muon               = new TH1D("h_tof_muon","", 300, 0, 300);
   h2_xy_muon_gene          = new TH2D("h2_xy_muon_gene"         ,"", 100, -50, 50, 100, -50, 50); 
+
+  // Keep ownership here instead of in ROOT's current directory.
+  h_cost_muon_gene->SetDirectory(0);
+  h_r_muon_gene->SetDirectory(0);
+  h_theta_muon_gene->SetDirectory(0);
+  h_x_muon_gene->SetDirectory(0);
+  h_y_muon_gene->SetDirectory(0);
+  h_z_muon_gene->SetDirectory(0);
+  h_fl_muon->SetDirectory(0);
+  h_tof_muon->SetDirectory(0);
+  h2_xy_muon_gene->SetDirectory(0);
+
   set->SetTH1(h_cost_muon_gene         ,"Cosmic cos#theta"                ,"cos#theta"    ,"Counts/0.1"    ,1,3000,0);
   set->SetTH1(h_r_muon_gene            ,"Cosmic source point (R)"         ,"R [mm]"       ,"Counts"        ,1,3000,0);
   set->SetTH1(h_theta_muon_gene        ,"Cosmic source point (#theta)"    ,"#theta [rad]" ,"Counts"        ,1,3000,0);
@@ -602,7 +640,7 @@ int main(int argc, char** argv){
     }
   }
 
-  TApplication *theApp = new TApplication("App", &argc, argv);
+  TApplication theApp("App", &argc, argv);
   string configError;
   CosmicDist *calc = new CosmicDist();
   calc->SetMaxEvent(MaxNum);
@@ -637,7 +675,5 @@ int main(int argc, char** argv){
   delete calc;
   cout<<"delete calc"<<endl;
 
-  gSystem->Exit(1);
-  theApp->Run();
   return 0;
 }
