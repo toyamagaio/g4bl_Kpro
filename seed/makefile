@@ -13,7 +13,7 @@ ROOTFLAGS = $(shell root-config --cflags)
 ROOTLIBS = $(shell root-config --libs)
 ROOTGLIBS = $(shell root-config --glibs)
 CXXFLAGS = -Wall -O2 $(ROOTFLAGS) 
-CXXLIBS = $(ROOTLIBS)
+CXXLIBS = $(ROOTGLIBS)
 
 TARGET1=     CosmicDist
 OBJS1=       CosmicDist.o Setting.o
